@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "tide-app",
+    "name": "Solune",
     "slug": "tide-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -19,6 +19,7 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
+      "name": "Solune",
       "favicon": "./assets/favicon.png"
     }
   }
