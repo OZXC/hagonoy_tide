@@ -3,6 +3,7 @@ import React from "react";
 import { View, Text, StyleSheet } from "react-native";
 import Svg, {Circle,Line,Polyline,Text as SvgText,} from "react-native-svg";
 import type { TideTimelinePoint } from "../lib/tide";
+import { themes, type ThemeColors } from "../lib/theme";
 
 type WeeklyDay = {
   date: string;
@@ -12,6 +13,7 @@ type WeeklyDay = {
 
 type Props = {
   days: WeeklyDay[];
+  colors?: ThemeColors;
 };
 
 const CHART_WIDTH = 340;
@@ -37,7 +39,11 @@ function formatDay(date: string): string {
   });
 }
 
-export default function WeeklyTideChart({ days }: Props) {
+export default function WeeklyTideChart({
+  days,
+  colors = themes.dark,
+}: Props) {
+  const styles = createStyles(colors);
   const points = days
     .flatMap((day) =>
       day.timeline.map((point) => ({
@@ -136,7 +142,7 @@ export default function WeeklyTideChart({ days }: Props) {
                 y1={label.y}
                 x2={CHART_WIDTH - RIGHT}
                 y2={label.y}
-                stroke="#303044"
+                stroke={colors.moonlitIndigo}
                 strokeWidth={1}
                 strokeDasharray="4 4"
               />
@@ -144,7 +150,7 @@ export default function WeeklyTideChart({ days }: Props) {
                 x={LEFT - 8}
                 y={label.y + 4}
                 fontSize="10"
-                fill="#A6A6BD"
+                fill={colors.moonlightBlue}
                 textAnchor="end"
               >
                 {label.value.toFixed(1)}
@@ -159,7 +165,7 @@ export default function WeeklyTideChart({ days }: Props) {
               y1={TOP}
               x2={day.x}
               y2={CHART_HEIGHT - BOTTOM}
-              stroke="#28283A"
+              stroke={colors.deepTwilight}
               strokeWidth={1}
             />
           ))}
@@ -169,14 +175,14 @@ export default function WeeklyTideChart({ days }: Props) {
             y1={TOP}
             x2={LEFT}
             y2={CHART_HEIGHT - BOTTOM}
-            stroke="#77778F"
+            stroke={colors.moonlightBlue}
             strokeWidth={1}
           />
 
           <Polyline
             points={polylinePoints}
             fill="none"
-            stroke="#8B7CFF"
+            stroke={colors.moonlightBlue}
             strokeWidth={2.5}
             strokeLinejoin="round"
             strokeLinecap="round"
@@ -188,7 +194,7 @@ export default function WeeklyTideChart({ days }: Props) {
               cx={xFor(point.timestamp)}
               cy={yFor(point.height)}
               r={index % 4 === 0 ? 2.8 : 1.5}
-              fill="#68D9FF"
+              fill={colors.silverMist}
             />
           ))}
 
@@ -198,7 +204,7 @@ export default function WeeklyTideChart({ days }: Props) {
               x={day.x}
               y={CHART_HEIGHT - 17}
               fontSize="10"
-              fill="#C3C3D8"
+              fill={colors.silverMist}
               textAnchor="middle"
             >
               {day.label}
@@ -225,22 +231,23 @@ export default function WeeklyTideChart({ days }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   card: {
-    backgroundColor: "#171725",
+    backgroundColor: colors.deepTwilight,
     borderRadius: 18,
     padding: 16,
     marginBottom: 18,
     borderWidth: 1,
-    borderColor: "#2C2C43",
+    borderColor: colors.moonlitIndigo,
   },
   title: {
-    color: "#FFFFFF",
+    color: colors.silverMist,
     fontSize: 18,
     fontWeight: "700",
   },
   subtitle: {
-    color: "#A6A6BD",
+    color: colors.moonlightBlue,
     fontSize: 12,
     marginTop: 5,
     marginBottom: 8,
@@ -264,28 +271,29 @@ const styles = StyleSheet.create({
     width: 18,
     height: 3,
     borderRadius: 2,
-    backgroundColor: "#8B7CFF",
+    backgroundColor: colors.moonlightBlue,
   },
   blueDot: {
     width: 7,
     height: 7,
     borderRadius: 4,
-    backgroundColor: "#68D9FF",
+    backgroundColor: colors.silverMist,
   },
   legendText: {
-    color: "#C3C3D8",
+    color: colors.silverMist,
     fontSize: 11,
   },
   note: {
-    color: "#85859D",
+    color: colors.moonlightBlue,
     fontSize: 11,
     marginTop: 14,
     lineHeight: 16,
   },
   message: {
-    color: "#A6A6BD",
+    color: colors.moonlightBlue,
     fontSize: 13,
     marginTop: 12,
     lineHeight: 20,
   },
-});
+  });
+}

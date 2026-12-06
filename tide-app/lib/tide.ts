@@ -73,7 +73,9 @@ export async function fetchTodayTides(
 
   return data.events.map((event) => ({
     type: event.type,
-    time: event.time,
+    time: /^\d{2}:\d{2}$/.test(event.time)
+      ? `${date}T${event.time}:00+08:00`
+      : event.time,
     height: event.height_m,
   }));
 }

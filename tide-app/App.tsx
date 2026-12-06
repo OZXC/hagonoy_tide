@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -10,6 +10,7 @@ import {
   StatusBar,
   ActivityIndicator,
   Pressable,
+  useWindowDimensions,
 } from "react-native";
 import {fetchTodayTides, fetchTodayTimeline, getCurrentPredictedLevel, getManilaDate, shiftDate, type TideExtreme,} from "./lib/tide";
 import TideList from "./components/TideList";
@@ -19,6 +20,7 @@ import {
   getTideStatus,
   getTideDirection,
 } from "./lib/tide";
+import { themes, type ThemeColors, type ThemeMode } from "./lib/theme";
 
 import TideStatusCard from "./components/TideStatusCard";
 
@@ -51,6 +53,14 @@ function getDateLabel(date: string) {
 }
 
 export default function App() {
+  const { width: windowWidth } = useWindowDimensions();
+  const compactScreen = windowWidth < 440;
+  const wideScreen = windowWidth >= 640;
+  const desktopScreen = windowWidth >= 1000;
+  const extraWideScreen = windowWidth >= 1100;
+  const [themeMode, setThemeMode] = useState<ThemeMode>("dark");
+  const colors = themes[themeMode];
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [viewMode, setViewMode] = useState<ViewMode>("daily");
   const [selectedDate, setSelectedDate] = useState(getManilaDate);
 
@@ -218,26 +228,60 @@ const tideDirection =
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F4F1E8" />
+      <StatusBar
+        barStyle={themeMode === "dark" ? "light-content" : "dark-content"}
+        backgroundColor={colors.lunarMidnight}
+      />
 
-      <ScrollView contentContainerStyle={styles.page}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.page,
+          compactScreen && styles.pageCompact,
+        ]}
+      >
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.brandContainer}>
-            <Text style={styles.brand}>SOLUNE</Text>
+            <Text style={[styles.brand, desktopScreen && styles.brandWide]}>
+              SOLUNE
+            </Text>
             <Text style={styles.tagline}>
               Your tides, at a glance.
             </Text>
           </View>
     
-          <View style={styles.locationBadge}>
-            <Text style={styles.locationIcon}>⌖</Text>
-            <Text style={styles.locationText}>Hagonoy, Bulacan</Text>
+          <View style={styles.headerActions}>
+            <View style={styles.locationBadge}>
+              <Text style={styles.locationIcon}>⌖</Text>
+              <Text style={styles.locationText}>Hagonoy, Bulacan</Text>
+            </View>
+            <Pressable
+              style={[
+                styles.themeToggle,
+                compactScreen && styles.themeToggleCompact,
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={`Switch to ${themeMode === "dark" ? "light" : "dark"} mode`}
+              onPress={() =>
+                setThemeMode((mode) => (mode === "dark" ? "light" : "dark"))
+              }
+            >
+              <Text style={styles.themeToggleText}>
+                {compactScreen
+                  ? themeMode === "dark" ? "☼" : "☾"
+                  : themeMode === "dark" ? "☼ Light" : "☾ Dark"}
+              </Text>
+            </Pressable>
           </View>
         </View>
 
         {/* Daily / weekly toggle */}
-        <View style={styles.modeSelector}>
+        <View
+          style={[
+            styles.modeSelector,
+            desktopScreen && styles.modeSelectorWide,
+          ]}
+        >
           <TouchableOpacity
             style={[
               styles.modeButton,
@@ -276,7 +320,12 @@ const tideDirection =
         {viewMode === "daily" ? (
           <>
             {/* Date selector */}
-            <View style={styles.dateSelector}>
+            <View
+              style={[
+                styles.dateSelector,
+                desktopScreen && styles.dateSelectorWide,
+              ]}
+            >
               <TouchableOpacity
                 style={styles.dateArrow}
                 onPress={() =>
@@ -313,17 +362,39 @@ const tideDirection =
               </TouchableOpacity>
             </View>
 
-            <View style={styles.dateRow}>
-              <Text style={styles.sectionEyebrow}>TIDE OVERVIEW</Text>
-              <Text style={styles.date}>{displayDate}</Text>
-            </View>
+            <View
+              style={[
+                styles.dailyLayout,
+                desktopScreen && styles.dailyLayoutWide,
+              ]}
+            >
+              <View style={styles.dailyPrimary}>
+                <View style={styles.dateRow}>
+                  <Text style={styles.sectionEyebrow}>TIDE OVERVIEW</Text>
+                  <Text style={styles.date}>{displayDate}</Text>
+                </View>
 
-            {/* Daily water-level card */}
-            <View style={styles.heroCard}>
-              <View style={styles.heroHeader}>
-                <View>
+                {/* Daily water-level card */}
+                <View
+                  style={[
+                    styles.heroCard,
+                    desktopScreen && styles.heroCardWide,
+                  ]}
+                >
+              <View
+                style={[
+                  styles.heroHeader,
+                  compactScreen && styles.heroHeaderCompact,
+                ]}
+              >
+                <View style={styles.heroHeaderContent}>
                   <Text style={styles.cardEyebrow}>WATER LEVEL</Text> 
-                  <TideStatusCard status={nextTideStatus} direction={tideDirection} nowMs={nowMs} />
+                  <TideStatusCard
+                    status={nextTideStatus}
+                    direction={tideDirection}
+                    nowMs={nowMs}
+                    colors={colors}
+                  />
                   <Text style={styles.heroTitle}>Bay conditions</Text>
                 </View>
 
@@ -354,7 +425,7 @@ const tideDirection =
               </View>          
               {loading ? (
                 <View style={styles.feedback}>
-                  <ActivityIndicator color="#1D6E63" size="large" />
+                  <ActivityIndicator color={colors.moonlightBlue} size="large" />
                   <Text style={styles.feedbackText}>
                     Loading tide data...
                   </Text>
@@ -385,7 +456,7 @@ const tideDirection =
                       </Text>
 
                       <View style={styles.waveCard}>
-                        <WaveAnimation level={currentLevel} />
+                        <WaveAnimation level={currentLevel} colors={colors} />
                       </View>
                     </>
                   ) : (
@@ -404,9 +475,16 @@ const tideDirection =
                   </Text>
                 </>
               )}
-            </View>
+                </View>
+              </View>
 
-            {!loading && !error && (
+              <View
+                style={[
+                  styles.dailySecondary,
+                  desktopScreen && styles.dailySecondaryWide,
+                ]}
+              >
+                {!loading && !error && (
               extremes.length > 0 ? (
                 <>
                   <View style={styles.summaryRow}>
@@ -448,7 +526,7 @@ const tideDirection =
                     </View>
 
                     <View style={styles.listCard}>
-                      <TideList extremes={extremes} />
+                      <TideList extremes={extremes} colors={colors} />
                     </View>
                   </View>
                 </>
@@ -459,7 +537,9 @@ const tideDirection =
                   </Text>
                 </View>
               )
-            )}
+                )}
+              </View>
+            </View>
           </>
         ) : (
           <>
@@ -480,13 +560,15 @@ const tideDirection =
 
             {weeklyLoading ? (
               <View style={styles.feedback}>
-                <ActivityIndicator color="#1D6E63" size="large" />
+                <ActivityIndicator color={colors.moonlightBlue} size="large" />
                 <Text style={styles.feedbackText}>
                   Loading your weekly forecast...
                 </Text>
               </View>
             ) : (
-              <View style={styles.weekList}>
+              <View
+                style={[styles.weekList, wideScreen && styles.weekListWide]}
+              >
                 {weeklyDays.map((day) => {
                   const highs = day.events.filter(
                     (event) => event.type === "HIGH"
@@ -506,7 +588,11 @@ const tideDirection =
                   return (
                     <Pressable
                       key={day.date}
-                      style={styles.weekCard}
+                      style={[
+                        styles.weekCard,
+                        wideScreen && styles.weekCardWide,
+                        extraWideScreen && styles.weekCardExtraWide,
+                      ]}
                       onPress={() => openDay(day.date)}
                     >
                       <View style={styles.weekCardTop}>
@@ -609,25 +695,34 @@ const tideDirection =
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#F4F1E8",
+    backgroundColor: colors.lunarMidnight,
   },
   page: {
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 40,
-    maxWidth: 760,
+    paddingHorizontal: 28,
+    paddingTop: 32,
+    paddingBottom: 48,
+    maxWidth: 1200,
     width: "100%",
     alignSelf: "center",
+  },
+  pageCompact: {
+    paddingHorizontal: 14,
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
-    marginBottom: 22,
+    marginBottom: 28,
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   brandContainer: {
     flexShrink: 1,
@@ -636,16 +731,19 @@ const styles = StyleSheet.create({
     fontSize: 27,
     fontWeight: "800",
     letterSpacing: 4,
-    color: "#102D35",
+    color: colors.silverMist,
+  },
+  brandWide: {
+    fontSize: 32,
   },
   tagline: {
     fontSize: 12,
-    color: "#73817D",
+    color: colors.moonlightBlue,
     marginTop: 5,
     letterSpacing: 0.2,
   },
   locationBadge: {
-    backgroundColor: "#E6E9E0",
+    backgroundColor: colors.deepTwilight,
     borderRadius: 18,
     paddingHorizontal: 11,
     paddingVertical: 9,
@@ -654,25 +752,49 @@ const styles = StyleSheet.create({
     gap: 5,
     flexShrink: 1,
     borderWidth: 1,
-    borderColor: "#D8DED4",
+    borderColor: colors.moonlitIndigo,
   },
   locationIcon: {
     fontSize: 17,
-    color: "#1D6E63",
+    color: colors.moonlightBlue,
   },
   locationText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#31534B",
+    color: colors.silverMist,
+  },
+  themeToggle: {
+    minWidth: 42,
+    height: 40,
+    paddingHorizontal: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.deepTwilight,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.moonlitIndigo,
+  },
+  themeToggleCompact: {
+    width: 40,
+    paddingHorizontal: 0,
+  },
+  themeToggleText: {
+    color: colors.silverMist,
+    fontSize: 12,
+    fontWeight: "700",
   },
   modeSelector: {
     flexDirection: "row",
-    backgroundColor: "#E5E8DF",
+    backgroundColor: colors.deepTwilight,
     borderRadius: 15,
     padding: 4,
     marginBottom: 22,
     borderWidth: 1,
-    borderColor: "#DDE1D7",
+    borderColor: colors.moonlitIndigo,
+  },
+  modeSelectorWide: {
+    width: 280,
+    marginBottom: 28,
   },
   modeButton: {
     flex: 1,
@@ -682,20 +804,20 @@ const styles = StyleSheet.create({
     borderRadius: 11,
   },
   modeButtonActive: {
-    backgroundColor: "#123640",
-    shadowColor: "#102D35",
+    backgroundColor: colors.moonlightBlue,
+    shadowColor: colors.lunarMidnight,
     shadowOpacity: 0.14,
     shadowRadius: 5,
     shadowOffset: { width: 0, height: 2 },
     elevation: 2,
   },
   modeText: {
-    color: "#61736C",
+    color: colors.moonlightBlue,
     fontSize: 13,
     fontWeight: "700",
   },
   modeTextActive: {
-    color: "#FFFFFF",
+    color: colors.onInteractive,
   },
   dateSelector: {
     flexDirection: "row",
@@ -703,28 +825,31 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 22,
     padding: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.deepTwilight,
     borderRadius: 19,
     borderWidth: 1,
-    borderColor: "#E5E2D8",
-    shadowColor: "#243C39",
+    borderColor: colors.moonlitIndigo,
+    shadowColor: colors.lunarMidnight,
     shadowOpacity: 0.035,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
     elevation: 1,
   },
+  dateSelectorWide: {
+    maxWidth: 480,
+  },
   dateArrow: {
     width: 42,
     height: 42,
     borderRadius: 13,
-    backgroundColor: "#EDF1EE",
+    backgroundColor: colors.moonlitIndigo,
     alignItems: "center",
     justifyContent: "center",
   },
   arrowText: {
     fontSize: 30,
     lineHeight: 34,
-    color: "#163740",
+    color: colors.silverMist,
   },
   dateInfo: {
     flex: 1,
@@ -734,101 +859,132 @@ const styles = StyleSheet.create({
   dateTitle: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#16333A",
+    color: colors.silverMist,
     textAlign: "center",
   },
   dateSubtitle: {
     marginTop: 5,
     fontSize: 11,
-    color: "#7B8983",
+    color: colors.moonlightBlue,
   },
   todayButton: {
     marginTop: 8,
     fontSize: 12,
     fontWeight: "700",
-    color: "#197768",
+    color: colors.moonlightBlue,
   },
   dateRow: {
     marginBottom: 13,
     gap: 5,
   },
+  dailyLayout: {
+    gap: 0,
+  },
+  dailyLayoutWide: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 24,
+  },
+  dailyPrimary: {
+    flex: 1,
+    minWidth: 0,
+  },
+  dailySecondary: {
+    minWidth: 0,
+  },
+  dailySecondaryWide: {
+    width: 360,
+  },
   sectionEyebrow: {
     fontSize: 10,
     fontWeight: "800",
     letterSpacing: 2,
-    color: "#82908A",
+    color: colors.moonlightBlue,
   },
   date: {
     fontSize: 15,
-    color: "#344C47",
+    color: colors.silverMist,
     fontWeight: "600",
   },
   heroCard: {
-    backgroundColor: "#12343D",
+    backgroundColor: colors.deepTwilight,
     borderRadius: 26,
     padding: 20,
     borderWidth: 1,
-    borderColor: "#214852",
+    borderColor: colors.moonlitIndigo,
     marginBottom: 17,
-    shadowColor: "#102D35",
+    shadowColor: colors.lunarMidnight,
     shadowOpacity: 0.14,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 8 },
     elevation: 4,
   },
+  heroCardWide: {
+    marginBottom: 0,
+  },
   heroHeader: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "center",
+    gap: 12,
+  },
+  heroHeaderCompact: {
+    flexDirection: "column",
+    alignItems: "flex-start",
+  },
+  heroHeaderContent: {
+    flex: 1,
+    minWidth: 0,
   },
   cardEyebrow: {
     fontSize: 10,
     fontWeight: "800",
     letterSpacing: 1.8,
-    color: "#A7C2BB",
+    color: colors.moonlightBlue,
   },
   heroTitle: {
     fontSize: 20,
     fontWeight: "700",
-    color: "#F8F7F0",
+    color: colors.silverMist,
     marginTop: 6,
   },
   liveBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#214A48",
+    backgroundColor: colors.moonlitIndigo,
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#32615A",
+    borderColor: colors.moonlightBlue,
   },
   liveDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: "#9DDBB6",
+    backgroundColor: colors.silverMist,
   },
   liveText: {
     fontSize: 9,
     fontWeight: "800",
-    color: "#C4E7D1",
+    color: colors.silverMist,
     letterSpacing: 0.8,
   },
   risingBadge: {
-    backgroundColor: "#244F43",
-    borderColor: "#4B8C70",
+    backgroundColor: colors.moonlitIndigo,
+    borderColor: colors.moonlightBlue,
   },
   fallingBadge: {
-    backgroundColor: "#493B35",
-    borderColor: "#80604E",
+    backgroundColor: colors.deepTwilight,
+    borderColor: colors.moonlightBlue,
   },
   trendArrow: {
     fontSize: 14,
     lineHeight: 14,
     fontWeight: "900",
-    color: "#D4F0E6",
+    color: colors.silverMist,
   },
   levelRow: {
     flexDirection: "row",
@@ -838,33 +994,33 @@ const styles = StyleSheet.create({
   levelNumber: {
     fontSize: 54,
     fontWeight: "700",
-    color: "#D4F0E6",
+    color: colors.silverMist,
     letterSpacing: -2,
   },
   levelUnit: {
     fontSize: 20,
     fontWeight: "700",
-    color: "#A7CFC3",
+    color: colors.moonlightBlue,
     marginLeft: 7,
   },
   levelCaption: {
     fontSize: 11,
-    color: "#B2C9C4",
+    color: colors.moonlightBlue,
     marginTop: 2,
     marginBottom: 19,
   },
   waveCard: {
-    backgroundColor: "#DDECE7",
+    backgroundColor: colors.lunarMidnight,
     borderRadius: 19,
     paddingVertical: 12,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "#BFD9D0",
+    borderColor: colors.moonlitIndigo,
   },
   disclaimer: {
     fontSize: 10,
     lineHeight: 15,
-    color: "#B0C5C0",
+    color: colors.moonlightBlue,
     marginTop: 13,
   },
   feedback: {
@@ -876,24 +1032,24 @@ const styles = StyleSheet.create({
   },
   feedbackText: {
     fontSize: 13,
-    color: "#697A73",
+    color: colors.silverMist,
     textAlign: "center",
   },
   errorText: {
     fontSize: 13,
-    color: "#B42318",
+    color: colors.error,
     textAlign: "center",
   },
   retryButton: {
-    backgroundColor: "#D7EEE5",
+    backgroundColor: colors.moonlightBlue,
     borderWidth: 1,
-    borderColor: "#A9D4C5",
+    borderColor: colors.silverMist,
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: 12,
   },
   retryText: {
-    color: "#15584E",
+    color: colors.onInteractive,
     fontWeight: "800",
     fontSize: 12,
   },
@@ -904,12 +1060,12 @@ const styles = StyleSheet.create({
   },
   summaryCard: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.deepTwilight,
     borderRadius: 19,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#E5E2D8",
-    shadowColor: "#243C39",
+    borderColor: colors.moonlitIndigo,
+    shadowColor: colors.lunarMidnight,
     shadowOpacity: 0.035,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
@@ -919,17 +1075,17 @@ const styles = StyleSheet.create({
     fontSize: 10,
     letterSpacing: 1.1,
     fontWeight: "800",
-    color: "#7B8982",
+    color: colors.moonlightBlue,
   },
   summaryCount: {
     fontSize: 31,
     fontWeight: "800",
-    color: "#153E42",
+    color: colors.silverMist,
     marginTop: 9,
   },
   summaryHint: {
     fontSize: 10,
-    color: "#84918A",
+    color: colors.moonlightBlue,
     marginTop: 4,
   },
   tideSection: {
@@ -944,33 +1100,33 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 21,
     fontWeight: "800",
-    color: "#16343B",
+    color: colors.silverMist,
   },
   sectionSubtitle: {
     fontSize: 12,
-    color: "#7A8982",
+    color: colors.moonlightBlue,
     marginTop: 4,
   },
   eventBadge: {
-    backgroundColor: "#E3EAE3",
+    backgroundColor: colors.moonlitIndigo,
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#D7E0D8",
+    borderColor: colors.moonlightBlue,
   },
   eventBadgeText: {
     fontSize: 9,
     fontWeight: "800",
-    color: "#355B53",
+    color: colors.silverMist,
     letterSpacing: 0.6,
   },
   listCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.deepTwilight,
     borderRadius: 19,
     paddingVertical: 4,
     borderWidth: 1,
-    borderColor: "#E5E2D8",
+    borderColor: colors.moonlitIndigo,
     overflow: "hidden",
   },
   weekHeading: {
@@ -980,12 +1136,23 @@ const styles = StyleSheet.create({
   weekList: {
     gap: 12,
   },
+  weekListWide: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+  },
   weekCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.deepTwilight,
     borderRadius: 19,
     borderWidth: 1,
-    borderColor: "#E5E2D8",
+    borderColor: colors.moonlitIndigo,
     padding: 16,
+  },
+  weekCardWide: {
+    width: "48%",
+  },
+  weekCardExtraWide: {
+    width: "31%",
   },
   weekCardTop: {
     flexDirection: "row",
@@ -996,25 +1163,25 @@ const styles = StyleSheet.create({
   weekDayName: {
     fontSize: 17,
     fontWeight: "800",
-    color: "#16343B",
+    color: colors.silverMist,
   },
   weekDate: {
     fontSize: 12,
-    color: "#7A8982",
+    color: colors.moonlightBlue,
     marginTop: 3,
   },
   weekArrow: {
     width: 32,
     height: 32,
     borderRadius: 10,
-    backgroundColor: "#E6ECE6",
+    backgroundColor: colors.moonlitIndigo,
     alignItems: "center",
     justifyContent: "center",
   },
   weekArrowText: {
     fontSize: 25,
     lineHeight: 28,
-    color: "#1D6E63",
+    color: colors.silverMist,
   },
   weekStats: {
     flexDirection: "row",
@@ -1029,36 +1196,36 @@ const styles = StyleSheet.create({
     fontSize: 9,
     letterSpacing: 0.8,
     fontWeight: "800",
-    color: "#7A8982",
+    color: colors.moonlightBlue,
   },
   weekStatValue: {
     fontSize: 23,
     fontWeight: "700",
-    color: "#1D6E63",
+    color: colors.moonlightBlue,
   },
   weekHeight: {
     fontSize: 17,
     fontWeight: "700",
-    color: "#31534B",
+    color: colors.silverMist,
   },
   weekUnavailable: {
     fontSize: 13,
-    color: "#8A6550",
+    color: colors.moonlightBlue,
     paddingVertical: 8,
   },
   weekTapHint: {
     marginTop: 16,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: "#EDF0E8",
+    borderTopColor: colors.moonlitIndigo,
     fontSize: 11,
     fontWeight: "700",
-    color: "#197768",
+    color: colors.moonlightBlue,
   },
   weekDisclaimer: {
     fontSize: 11,
     lineHeight: 17,
-    color: "#7A8982",
+    color: colors.moonlightBlue,
     marginTop: 18,
   },
   footer: {
@@ -1070,10 +1237,11 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "800",
     letterSpacing: 3,
-    color: "#48675F",
+    color: colors.moonlightBlue,
   },
   footerText: {
     fontSize: 11,
-    color: "#87928A",
+    color: colors.moonlightBlue,
   },
-});
+  });
+}

@@ -5,30 +5,32 @@ import {
   type TideDirection,
   type TideStatus,
 } from "../lib/tide";
+import { themes, type ThemeColors } from "../lib/theme";
 
 export default function TideStatusCard({
   status,
   direction,
   nowMs,
+  colors = themes.dark,
 }: {
   status: TideStatus | null;
   direction: TideDirection | null;
   nowMs: number;
+  colors?: ThemeColors;
 }) {
+  const styles = createStyles(colors);
   const rising = direction === "rising";
   const falling = direction === "falling";
     
   const color = rising
-    ? "#1D6E63"
+    ? colors.silverMist
     : falling
-      ? "#8A6410"
-      : "#526B73";
+      ? colors.moonlightBlue
+      : colors.moonlightBlue;
 
   const bg = rising
-    ? "#E3F0EA"
-    : falling
-      ? "#F6EFDC"
-      : "#E9EEF0";
+    ? colors.moonlitIndigo
+    : colors.deepTwilight;
 
   const label = rising
     ? "Tide is rising"
@@ -76,7 +78,8 @@ export default function TideStatusCard({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   card: {
     flexDirection: "row",
     alignItems: "center",
@@ -89,12 +92,13 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.lunarMidnight,
     alignItems: "center",
     justifyContent: "center",
   },
   arrow: { fontSize: 20 },
   textBox: { flex: 1 },
   label: { fontSize: 17, fontWeight: "800" },
-  detail: { marginTop: 3, fontSize: 12, color: "#5F706A" },
-});
+  detail: { marginTop: 3, fontSize: 12, color: colors.silverMist },
+  });
+}
